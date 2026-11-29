@@ -425,6 +425,8 @@ textarea.grow { resize: none; overflow-y: auto; line-height: 1.4; display: block
 .msg.me { align-self: flex-end; max-width: 85%; background: var(--accent); color: #fff; border-bottom-right-radius: 6px; }
 .msg.ai { align-self: stretch; background: var(--bg); border-bottom-left-radius: 6px; }
 .msg.hint { color: var(--muted); }
+.msg-copy { align-self: flex-start; flex: none; margin-top: -6px; padding: 4px 10px; border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.msg-copy:active { background: var(--bg); }
 .msg.typing { color: var(--muted); display: flex; align-items: center; gap: 10px; font-size: 14px; }
 .dots { display: inline-flex; gap: 4px; }
 .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); opacity: .3; animation: dot 1.2s infinite; }

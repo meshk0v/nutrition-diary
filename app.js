@@ -404,7 +404,7 @@
       chatThreads.map(t => `<button class="chat-past-i" data-thread="${t.id}"><span>${esc(t.title)}</span><b>${new Date(t.at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}</b></button>`).join('') + `</div>` : '';
     box.innerHTML = (chatMsgs.length || chatBusy ? '' : past + hello) + chatMsgs.map(m => m.role === 'user'
       ? `<div class="msg me">${esc(m.text).replace(/\n/g, '<br>')}</div>`
-      : `<div class="msg ai md">${md(m.text)}</div>`).join('') +
+      : `<div class="msg ai md">${md(m.text)}</div><button class="msg-copy">📋 Копировать</button>`).join('') +
       (chatBusy ? (chatShown ? `<div class="msg ai md" id="chatLive">${md(chatShown)}</div>` : `<div class="msg ai typing" id="chatLive"><span class="dots"><i></i><i></i><i></i></span></div>`) : '');
     $('#chatLeft').textContent = state.ai ? 'Осталось сообщений сегодня: ' + state.ai.left : '';
     $('#chatSend').disabled = chatBusy;
@@ -433,6 +433,25 @@
       renderChat('end'); haptic();
     } catch (e) { toast('⚠️ ' + e.message); }
   }
+
+  // «Копировать» под ответом ИИ: весь ответ обычным текстом, как он виден на экране (без значков разметки)
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* старые webview — запасной способ */ }
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { /* не вышло */ }
+    ta.remove();
+    return ok;
+  }
+  $('#chatList').addEventListener('click', async e => {
+    const b = e.target.closest('.msg-copy');
+    if (!b) return;
+    if (!(await copyText(b.previousElementSibling.innerText.trim()))) { toast('⚠️ Не получилось скопировать'); return; }
+    haptic('ok'); b.textContent = '✓ Скопировано';
+    setTimeout(() => { b.textContent = '📋 Копировать'; }, 2000);
+  });
 
   async function chatSend() {
     const ta = $('#chatText'), text = ta.value.trim();
