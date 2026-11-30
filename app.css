@@ -167,6 +167,14 @@ h2 { font-size: 16px; font-weight: 700; margin: 0; }
 .rep-status { border-radius: 14px; padding: 11px 14px; margin-bottom: 12px; font-size: 13.5px; font-weight: 600; }
 .rep-status.ok { background: var(--accent-soft); color: var(--accent); }
 .rep-status.todo { background: rgba(224, 137, 43, .12); color: var(--warn); }
+/* отчёт отправлен: крупное подтверждение вместо формы */
+.rep-done { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 30px 18px 18px; border: 2px solid var(--accent); }
+.rep-done .ic { font-size: 56px; line-height: 1; }
+.rep-done .t { font-size: 20px; font-weight: 800; color: var(--accent); }
+.rep-done .s { font-size: 14px; color: var(--muted); }
+.rep-done .link { margin-top: 14px; font-size: 14px; }
+.rep-done.wait { border-color: var(--warn); }
+.rep-done.wait .t { color: var(--warn); }
 .rep-form .fld { margin-bottom: 14px; }
 .rep-form .lbl { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
 .rep-form .lbl small { color: var(--muted); font-weight: 500; }

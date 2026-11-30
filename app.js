@@ -896,6 +896,9 @@
 
   function dayReport() { return (state.daily || {})[repDay] || null; }
 
+  // Отправленный отчёт показываем карточкой без формы (чтобы не отправляли второй раз); форма — по кнопке «Исправить отчёт»
+  let repEdit = '';     // за какой день открыта форма для исправления ('today' / 'yesterday')
+  let repSentNote = ''; // только что отправили вчерашний — подтверждение над сегодняшней формой
   function renderReport() {
     repDirty = false;
     renderPlan();
@@ -915,16 +918,27 @@
     const label = `${dDate.getDate()} ${MONTHS[dDate.getMonth()]}`;
     const yLabel = `${yDate.getDate()} ${MONTHS[yDate.getMonth()]}`;
     // Плашка «за вчера» — только если вчерашний отчёт не сдан и человек уже участвовал вчера (не стартовал сегодня)
-    const yMissing = !(state.daily || {}).yesterday && !(state.me.start && state.me.start >= state.date);
+    const queued = !!(state.queued || {})[repDay]; // ждёт в очереди: FatSecret не отвечает
+    const done = (!!r || queued) && repEdit !== repDay;
+    const yMissing = !(state.daily || {}).yesterday && !(state.queued || {}).yesterday && !(state.me.start && state.me.start >= state.date);
     // Заголовок с датой: за какой день этот отчёт. «Вчера» показывается, только если вчерашний отчёт не сдан
     $('#repDay').innerHTML = repDay === 'today'
       ? (yMissing ? `<button class="late" id="goYesterday">⚠️ <span>За вчера, <b>${yLabel}</b>, отчёт не сдан</span><span class="go">Заполнить →</span></button>` : '') +
-        `<div class="rep-head"><div class="t">Отчёт за <span>сегодня</span>, ${WD[dDate.getDay()]} ${label}</div><div class="s">Отправьте до 0:00</div></div>`
+        `<div class="rep-head"><div class="t">Отчёт за <span>сегодня</span>, ${WD[dDate.getDay()]} ${label}</div>${done ? '' : '<div class="s">Отправьте до 0:00</div>'}</div>`
       : `<div class="rep-head"><div class="t">Отчёт за <span>вчера</span>, ${WD[dDate.getDay()]} ${label}</div>
           <div class="s">Опоздавший отчёт запишется на ${label}</div>${state.reportOpen === false ? '' : '<button class="back" id="goToday">← к отчёту за сегодня</button>'}</div>`;
-    $('#repStatus').innerHTML = r
-      ? `<div class="rep-status ok">✓ Отчёт за ${label} отправлен${r.sentAt ? ' в ' + esc(r.sentAt) : ''}. Можно исправить и отправить заново.</div>`
-      : '';
+    const dayName = repDay === 'today' ? 'сегодня' : label;
+    $('#repStatus').innerHTML = done
+      ? `<div class="card rep-done${queued ? ' wait' : ''}"><div class="ic">${queued ? '⏳' : '✅'}</div>` +
+        (queued ? `<div class="t">Отчёт за ${dayName} принят</div><div class="s">FatSecret сейчас не отвечает. Отчёт отправится тренеру сам — повторно отправлять не нужно.</div>`
+          : `<div class="t">Отчёт за ${dayName} ${r.delivered === false ? 'сохранён' : 'отправлен тренеру'}</div>${r.sentAt ? `<div class="s">в ${esc(r.sentAt)}</div>` : ''}`) +
+        `<button class="link" id="repEditBtn">Исправить отчёт</button></div>`
+      : (repSentNote && repDay === 'today' ? `<div class="rep-status ok">${esc(repSentNote)}</div>` : '');
+    $('#reportForm').classList.toggle('hidden', done);
+    if (done) {
+      $('#repEditBtn').onclick = () => { repEdit = repDay; renderReport(); haptic(); };
+      $('#reportForm').innerHTML = ''; return;
+    }
     const v = r || {};
     const val = k => { const x = v[k]; return x == null || x === '' ? '' : String(x).replace('.', ','); };
     const hunger = v.hunger || '';
@@ -1067,7 +1081,16 @@
     btn.disabled = true; btn.textContent = data.photos.length ? 'Отправляю со скриншотами…' : 'Отправляю…';
     try {
       const r = await api('saveReport', data);
-      if (r.queued) { haptic('ok'); toast('Отчёт отправлен тренеру ✅'); btn.disabled = false; btn.textContent = 'Отправить отчёт тренеру'; return; }
+      const day = repDay;
+      state.queued = state.queued || {};
+      state.queued[day] = !!r.queued;
+      repEdit = '';
+      repSentNote = day !== 'yesterday' ? '' : r.queued ? '⏳ Отчёт за вчера принят — отправится тренеру сам' : '✅ Отчёт за вчера отправлен тренеру';
+      if (r.queued) {
+        if (day === 'yesterday') repDay = 'today';
+        saveCache(); renderReport(); window.scrollTo(0, 0); haptic('ok'); toast('Отчёт принят ✅'); return;
+      }
+      if (r.delivered === false) r.report.delivered = false;
       state.daily = state.daily || {};
       state.daily[repDay] = r.report;
       if (r.weights) state.weights = r.weights;
