@@ -173,8 +173,6 @@ h2 { font-size: 16px; font-weight: 700; margin: 0; }
 .rep-done .t { font-size: 20px; font-weight: 800; color: var(--accent); }
 .rep-done .s { font-size: 14px; color: var(--muted); }
 .rep-done .link { margin-top: 14px; font-size: 14px; }
-.rep-done.wait { border-color: var(--warn); }
-.rep-done.wait .t { color: var(--warn); }
 .rep-form .fld { margin-bottom: 14px; }
 .rep-form .lbl { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
 .rep-form .lbl small { color: var(--muted); font-weight: 500; }

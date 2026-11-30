@@ -918,7 +918,7 @@
     const label = `${dDate.getDate()} ${MONTHS[dDate.getMonth()]}`;
     const yLabel = `${yDate.getDate()} ${MONTHS[yDate.getMonth()]}`;
     // Плашка «за вчера» — только если вчерашний отчёт не сдан и человек уже участвовал вчера (не стартовал сегодня)
-    const queued = !!(state.queued || {})[repDay]; // ждёт в очереди: FatSecret не отвечает
+    const queued = (state.queued || {})[repDay]; // время отправки, если ждёт в очереди (FatSecret не отвечает) — участнику показываем как отправленный
     const done = (!!r || queued) && repEdit !== repDay;
     const yMissing = !(state.daily || {}).yesterday && !(state.queued || {}).yesterday && !(state.me.start && state.me.start >= state.date);
     // Заголовок с датой: за какой день этот отчёт. «Вчера» показывается, только если вчерашний отчёт не сдан
@@ -929,9 +929,9 @@
           <div class="s">Опоздавший отчёт запишется на ${label}</div>${state.reportOpen === false ? '' : '<button class="back" id="goToday">← к отчёту за сегодня</button>'}</div>`;
     const dayName = repDay === 'today' ? 'сегодня' : label;
     $('#repStatus').innerHTML = done
-      ? `<div class="card rep-done${queued ? ' wait' : ''}"><div class="ic">${queued ? '⏳' : '✅'}</div>` +
-        (queued ? `<div class="t">Отчёт за ${dayName} принят</div><div class="s">FatSecret сейчас не отвечает. Отчёт отправится тренеру сам — повторно отправлять не нужно.</div>`
-          : `<div class="t">Отчёт за ${dayName} ${r.delivered === false ? 'сохранён' : 'отправлен тренеру'}</div>${r.sentAt ? `<div class="s">в ${esc(r.sentAt)}</div>` : ''}`) +
+      ? `<div class="card rep-done"><div class="ic">✅</div>` +
+        `<div class="t">Отчёт за ${dayName} ${!queued && r.delivered === false ? 'сохранён' : 'отправлен тренеру'}</div>` +
+        ((t => (t ? `<div class="s">в ${esc(t)}</div>` : ''))(typeof queued === 'string' ? queued : (r || {}).sentAt)) +
         `<button class="link" id="repEditBtn">Исправить отчёт</button></div>`
       : (repSentNote && repDay === 'today' ? `<div class="rep-status ok">${esc(repSentNote)}</div>` : '');
     $('#reportForm').classList.toggle('hidden', done);
@@ -1083,12 +1083,12 @@
       const r = await api('saveReport', data);
       const day = repDay;
       state.queued = state.queued || {};
-      state.queued[day] = !!r.queued;
+      state.queued[day] = r.queued ? new Date().toTimeString().slice(0, 5) : false;
       repEdit = '';
-      repSentNote = day !== 'yesterday' ? '' : r.queued ? '⏳ Отчёт за вчера принят — отправится тренеру сам' : '✅ Отчёт за вчера отправлен тренеру';
+      repSentNote = day === 'yesterday' ? '✅ Отчёт за вчера отправлен тренеру' : '';
       if (r.queued) {
         if (day === 'yesterday') repDay = 'today';
-        saveCache(); renderReport(); window.scrollTo(0, 0); haptic('ok'); toast('Отчёт принят ✅'); return;
+        saveCache(); renderReport(); window.scrollTo(0, 0); haptic('ok'); toast('Отчёт отправлен тренеру ✅'); return;
       }
       if (r.delivered === false) r.report.delivered = false;
       state.daily = state.daily || {};
